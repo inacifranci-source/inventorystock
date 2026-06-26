@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>StockCTRL — Controlo de Inventário</title>
+
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+  <header class="app-header">
+    <div class="logo">
+      <i class="fa-solid fa-server"></i>
+      <span>Stock<strong>CTRL</strong></span>
+    </div>
+
+    <button id="btn-novo-produto" class="btn btn-primary">
+      <i class="fa-solid fa-plus"></i>
+      Novo Produto
+    </button>
+  </header>
+
+  <main class="app-main">
+
+    <section class="dashboard-cards">
+      <div class="card">
+        <span class="card-label">Total de Produtos</span>
+        <span class="card-value" id="stat-total">0</span>
+      </div>
+
+      <div class="card">
+        <span class="card-label">Unidades em Stock</span>
+        <span class="card-value" id="stat-unidades">0</span>
+      </div>
+
+      <div class="card card-alert">
+        <span class="card-label">Stock Baixo (&lt; 5)</span>
+        <span class="card-value" id="stat-baixo">0</span>
+      </div>
+
+      <div class="card">
+        <span class="card-label">Categorias</span>
+        <span class="card-value" id="stat-categorias">0</span>
+      </div>
+    </section>
+
+    <section class="toolbar">
+      <div class="search-box">
+        <i class="fa-solid fa-magnifying-glass"></i>
+        <input type="text" id="input-pesquisa" placeholder="Pesquisar por nome ou categoria...">
+      </div>
+
+      <select id="select-categoria-filtro">
+        <option value="">Todas as categorias</option>
+      </select>
+    </section>
+
+    <section class="table-wrapper">
+      <table class="product-table">
+        <thead>
+          <tr>
+            <th>Nome</th>
+            <th>Categoria</th>
+            <th>Quantidade</th>
+            <th>Estado</th>
+            <th>Ações</th>
+          </tr>
+        </thead>
+        <tbody id="tabela-produtos-body">
+        </tbody>
+      </table>
+
+      <div class="empty-state" id="empty-state" hidden>
+        <i class="fa-solid fa-box-open"></i>
+        <p>Nenhum produto encontrado.</p>
+      </div>
+    </section>
+
+  </main>
+
+  <div class="modal-overlay" id="modal-produto" hidden>
+    <div class="modal">
+      <div class="modal-header">
+        <h2 id="modal-produto-titulo">Novo Produto</h2>
+        <button class="modal-close" data-close-modal="modal-produto">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+
+      <form id="form-produto" class="modal-body">
+        <input type="hidden" id="produto-id">
+
+        <label for="produto-nome">Nome do Produto</label>
+        <input type="text" id="produto-nome" required placeholder="Ex: Teclado Mecânico RGB">
+
+        <label for="produto-categoria">Categoria</label>
+        <input type="text" id="produto-categoria" required placeholder="Ex: Periféricos" list="lista-categorias-existentes">
+        <datalist id="lista-categorias-existentes"></datalist>
+
+        <label for="produto-quantidade">Quantidade Inicial</label>
+        <input type="number" id="produto-quantidade" required min="0" placeholder="0">
+
+        <div class="modal-actions">
+          <button type="button" class="btn btn-ghost" data-close-modal="modal-produto">Cancelar</button>
+          <button type="submit" class="btn btn-primary">Guardar</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="modal-overlay" id="modal-movimento" hidden>
+    <div class="modal">
+      <div class="modal-header">
+        <h2>Registar Movimento</h2>
+        <button class="modal-close" data-close-modal="modal-movimento">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+
+      <form id="form-movimento" class="modal-body">
+        <input type="hidden" id="movimento-produto-id">
+
+        <p class="movimento-produto-nome" id="movimento-produto-nome">—</p>
+
+        <label>Tipo de Movimento</label>
+        <div class="tipo-movimento-toggle">
+          <button type="button" class="toggle-btn active" data-tipo="entrada">
+            <i class="fa-solid fa-arrow-down"></i> Entrada
+          </button>
+          <button type="button" class="toggle-btn" data-tipo="saida">
+            <i class="fa-solid fa-arrow-up"></i> Saída
+          </button>
+        </div>
+        <input type="hidden" id="movimento-tipo" value="entrada">
+
+        <label for="movimento-quantidade">Quantidade</label>
+        <input type="number" id="movimento-quantidade" required min="1" placeholder="0">
+
+        <div class="modal-actions">
+          <button type="button" class="btn btn-ghost" data-close-modal="modal-movimento">Cancelar</button>
+          <button type="submit" class="btn btn-primary">Confirmar</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="modal-overlay" id="modal-confirmar-remocao" hidden>
+    <div class="modal modal-small">
+      <div class="modal-header">
+        <h2>Remover Produto</h2>
+        <button class="modal-close" data-close-modal="modal-confirmar-remocao">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+
+      <div class="modal-body">
+        <p>Tens a certeza que queres remover <strong id="remocao-produto-nome">este produto</strong>? Esta ação não pode ser desfeita.</p>
+
+        <div class="modal-actions">
+          <button type="button" class="btn btn-ghost" data-close-modal="modal-confirmar-remocao">Cancelar</button>
+          <button type="button" class="btn btn-danger" id="btn-confirmar-remocao">Remover</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="js/storage.js"></script>
+  <script src="js/products.js"></script>
+  <script src="js/stock.js"></script>
+  <script src="js/ui.js"></script>
+  <script src="js/modal.js"></script>
+  <script src="js/search.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
